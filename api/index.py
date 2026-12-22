@@ -3,8 +3,8 @@ import json
 import os
 import urllib.request
 
-GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN")
-MODEL = "deepseek/DeepSeek-V3-0324"
+API_KEY = os.environ.get("GITHUB_TOKEN")
+MODEL = "mistral-small-latest"
 
 class handler(BaseHTTPRequestHandler):
     def do_POST(self):
@@ -15,21 +15,15 @@ class handler(BaseHTTPRequestHandler):
         text = event.get('request', {}).get('original_utterance', '')
 
         if not text or (event.get('session', {}).get('new', False) and text.lower() in ['запусти навык']):
-            self.send_alice("Привет! Я DeepSeek. О чем поговорим?")
+            self.send_alice("Привет! Я на связи. О чем поговорим?")
             return
 
-        if not GITHUB_TOKEN:
-            self.send_alice("Ошибка: токен GITHUB_TOKEN не найден в настройках Vercel.")
-            return
-
-        host = "models.github." + "ai"
-        url = f"https://{host}/inference/chat/completions"
+        host = "api.mistral." + "ai"
+        url = f"https://{host}/v1/chat/completions"
 
         headers = {
-            "Authorization": f"Bearer {GITHUB_TOKEN}",
-            "Content-Type": "application/json",
-            "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28"
+            "Authorization": f"Bearer {API_KEY}",
+            "Content-Type": "application/json"
         }
         data = json.dumps({
             "model": MODEL,
@@ -42,14 +36,10 @@ class handler(BaseHTTPRequestHandler):
         try:
             req = urllib.request.Request(url, data=data, headers=headers)
             with urllib.request.urlopen(req, timeout=4.2) as res:
-                raw_body = res.read().decode('utf-8')
-                if not raw_body.strip():
-                    answer = f"Пустой ответ от сервера. Статус: {res.status}"
-                else:
-                    result = json.loads(raw_body)
-                    answer = result['choices'][0]['message']['content']
+                result = json.loads(res.read().decode('utf-8'))
+                answer = result['choices'][0]['message']['content']
         except Exception as e:
-            answer = f"Ошибка сервера: {str(e)}"
+            answer = f"Ошибка: {str(e)}"
 
         self.send_alice(answer)
 
