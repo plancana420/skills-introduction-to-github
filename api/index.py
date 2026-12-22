@@ -4,7 +4,7 @@ import os
 import urllib.request
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN")
-MODEL = "DeepSeek-V3"
+MODEL = "deepseek/DeepSeek-V3"
 
 class handler(BaseHTTPRequestHandler):
     def do_POST(self):
@@ -22,12 +22,14 @@ class handler(BaseHTTPRequestHandler):
             self.send_alice("Ошибка: токен GITHUB_TOKEN не найден в настройках Vercel.")
             return
 
-        host = "models.inference.ai." + "azure.com"
-        url = f"https://{host}/chat/completions"
+        host = "models.github." + "ai"
+        url = f"https://{host}/inference/chat/completions"
 
         headers = {
             "Authorization": f"Bearer {GITHUB_TOKEN}",
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28"
         }
         data = json.dumps({
             "model": MODEL,
