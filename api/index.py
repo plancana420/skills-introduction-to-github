@@ -4,7 +4,7 @@ import os
 import urllib.request
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN")
-MODEL = "deepseek/DeepSeek-V3"
+MODEL = "deepseek/DeepSeek-V3-0324"
 
 class handler(BaseHTTPRequestHandler):
     def do_POST(self):
@@ -14,7 +14,7 @@ class handler(BaseHTTPRequestHandler):
 
         text = event.get('request', {}).get('original_utterance', '')
 
-        if not text or (event.get('session', {}).get('new', False) and text.lower() in ['запусти навык', 'привет']):
+        if not text or (event.get('session', {}).get('new', False) and text.lower() in ['запусти навык']):
             self.send_alice("Привет! Я DeepSeek. О чем поговорим?")
             return
 
@@ -42,8 +42,12 @@ class handler(BaseHTTPRequestHandler):
         try:
             req = urllib.request.Request(url, data=data, headers=headers)
             with urllib.request.urlopen(req, timeout=4.2) as res:
-                result = json.loads(res.read().decode('utf-8'))
-                answer = result['choices'][0]['message']['content']
+                raw_body = res.read().decode('utf-8')
+                if not raw_body.strip():
+                    answer = f"Пустой ответ от сервера. Статус: {res.status}"
+                else:
+                    result = json.loads(raw_body)
+                    answer = result['choices'][0]['message']['content']
         except Exception as e:
             answer = f"Ошибка сервера: {str(e)}"
 
