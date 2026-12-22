@@ -1,0 +1,58 @@
+from http.server import BaseHTTPRequestHandler
+import json
+import os
+import urllib.request
+
+GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN")
+MODEL = "DeepSeek-V3"
+
+class handler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        content_length = int(self.headers.get('Content-Length', 0))
+        post_data = self.rfile.read(content_length)
+        event = json.loads(post_data.decode('utf-8'))
+
+        text = event.get('request', {}).get('original_utterance', '')
+
+        if not text or (event.get('session', {}).get('new', False) and text.lower() in ['запусти навык', 'привет']):
+            self.send_alice("Привет! Я DeepSeek. О чем поговорим?")
+            return
+
+        host = "models.inference.ai." + "azure.com"
+        url = f"https://{host}/chat/completions"
+
+        headers = {
+            "Authorization": f"Bearer {GITHUB_TOKEN}",
+            "Content-Type": "application/json"
+        }
+        data = json.dumps({
+            "model": MODEL,
+            "messages": [
+                {"role": "system", "content": "Ты голосовой помощник на умной колонке. Отвечай кратко, по делу, без длинных списков, звездочек и сложных символов."},
+                {"role": "user", "content": text}
+            ]
+        }).encode('utf-8')
+
+        try:
+            req = urllib.request.Request(url, data=data, headers=headers)
+            with urllib.request.urlopen(req, timeout=4.2) as res:
+                result = json.loads(res.read().decode('utf-8'))
+                answer = result['choices'][0]['message']['content']
+        except Exception:
+            answer = "Нейросеть думала слишком долго или произошла ошибка. Попробуйте спросить короче."
+
+        self.send_alice(answer)
+
+    def send_alice(self, text):
+        clean_text = text.replace("*", "").replace("#", "")
+        response_data = {
+            "version": "1.0",
+            "response": {
+                "text": clean_text[:1000],
+                "end_session": False
+            }
+        }
+        self.send_response(200)
+        self.send_header('Content-type', 'application/json; charset=utf-8')
+        self.end_headers()
+        self.wfile.write(json.dumps(response_data, ensure_ascii=False).encode('utf-8'))
