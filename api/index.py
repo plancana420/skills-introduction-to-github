@@ -18,6 +18,10 @@ class handler(BaseHTTPRequestHandler):
             self.send_alice("Привет! Я DeepSeek. О чем поговорим?")
             return
 
+        if not GITHUB_TOKEN:
+            self.send_alice("Ошибка: токен GITHUB_TOKEN не найден в настройках Vercel.")
+            return
+
         host = "models.inference.ai." + "azure.com"
         url = f"https://{host}/chat/completions"
 
@@ -38,8 +42,8 @@ class handler(BaseHTTPRequestHandler):
             with urllib.request.urlopen(req, timeout=4.2) as res:
                 result = json.loads(res.read().decode('utf-8'))
                 answer = result['choices'][0]['message']['content']
-        except Exception:
-            answer = "Нейросеть думала слишком долго или произошла ошибка. Попробуйте спросить короче."
+        except Exception as e:
+            answer = f"Ошибка сервера: {str(e)}"
 
         self.send_alice(answer)
 
