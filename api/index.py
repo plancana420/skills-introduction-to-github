@@ -8,13 +8,18 @@ MODEL = "glm-4-flash"
 
 class handler(BaseHTTPRequestHandler):
     def do_POST(self):
-        content_length = int(self.headers.get('Content-Length', 0))
-        post_data = self.rfile.read(content_length)
-        event = json.loads(post_data.decode('utf-8'))
+        try:
+            content_length = int(self.headers.get('Content-Length', 0))
+            post_data = self.rfile.read(content_length)
+            event = json.loads(post_data.decode('utf-8')) if post_data else {}
+        except Exception:
+            event = {}
 
-        text = event.get('request', {}).get('original_utterance', '')
+        req_data = event.get('request', {})
+        text = req_data.get('original_utterance') or req_data.get('command') or ''
+        is_new = event.get('session', {}).get('new', False)
 
-        if not text or (event.get('session', {}).get('new', False) and text.lower() in ['запусти навык']):
+        if is_new or not text.strip():
             self.send_alice("Привет! Я на связи. О чем поговорим?")
             return
 
