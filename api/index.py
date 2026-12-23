@@ -4,7 +4,7 @@ import os
 import urllib.request
 
 API_KEY = os.environ.get("GITHUB_TOKEN")
-MODEL = "glm-4.5-flash"
+MODEL = "glm-4-flash-250414"
 
 class handler(BaseHTTPRequestHandler):
     def do_POST(self):
