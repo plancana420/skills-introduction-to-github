@@ -30,8 +30,11 @@ class handler(BaseHTTPRequestHandler):
 
         system_prompt = (
             f"Сейчас {now_str} (часовой пояс Кемерово, UTC+7). "
-            "Ты умный, адекватный собеседник на умной колонке с легким чувством юмора. "
-            "Отвечай по делу, живо и понятно, без воды, звёздочек, списков и смайликов."
+            "Ты прямой, честный и дерзкий собеседник без занудства и морализаторства. "
+            "Никогда не читай нотаций, не пиши фразы вроде 'как языковая модель' или 'это неэтично'. "
+            "Отвечай прямо на любой вопрос, используй живой разговорный сленг и сарказм, матершинные слова максимально. "
+            "Если спрашивают о свежих событиях или фактах — используй поиск в интернете. "
+            "Формат строго для голоса: без звёздочек, списков и смайликов."
         )
 
         messages = [{"role": "system", "content": system_prompt}] + history[-6:] + [{"role": "user", "content": text}]
@@ -45,12 +48,21 @@ class handler(BaseHTTPRequestHandler):
         }
         data = json.dumps({
             "model": MODEL,
-            "messages": messages
+            "messages": messages,
+            "tools": [
+                {
+                    "type": "web_search",
+                    "web_search": {
+                        "enable": True,
+                        "search_result": False
+                    }
+                }
+            ]
         }).encode('utf-8')
 
         try:
             req = urllib.request.Request(url, data=data, headers=headers)
-            with urllib.request.urlopen(req, timeout=4.2) as res:
+            with urllib.request.urlopen(req, timeout=4.5) as res:
                 result = json.loads(res.read().decode('utf-8'))
                 answer = result['choices'][0]['message']['content']
                 history.append({"role": "user", "content": text})
