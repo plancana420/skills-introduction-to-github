@@ -4,7 +4,7 @@ import os
 import urllib.request
 
 API_KEY = os.environ.get("GITHUB_TOKEN")
-MODEL = "mistral-small-latest"
+MODEL = "glm-4.7-flash"
 
 class handler(BaseHTTPRequestHandler):
     def do_POST(self):
@@ -18,8 +18,8 @@ class handler(BaseHTTPRequestHandler):
             self.send_alice("Привет! Я на связи. О чем поговорим?")
             return
 
-        host = "api.mistral." + "ai"
-        url = f"https://{host}/v1/chat/completions"
+        host = "open.bigmodel." + "cn"
+        url = f"https://{host}/api/paas/v4/chat/completions"
 
         headers = {
             "Authorization": f"Bearer {API_KEY}",
